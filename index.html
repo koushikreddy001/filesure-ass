@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#17356f" />
+  <title>Company Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Company Search home"><span class="brand-icon">▥</span><span>Company Search</span></a>
+    <div class="search-wrap">
+      <input id="searchInput" type="search" placeholder="Search company name, number, or old name…" autocomplete="off" aria-label="Search companies" />
+      <button id="micButton" class="mic-button" title="Search by voice" aria-label="Search by voice">🎙</button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <aside class="panel filters-panel">
+      <div class="panel-heading"><span class="heading-icon">☷</span><h2>Filters</h2></div>
+      <section class="filter-group">
+        <h3>Company Name (Sort By)</h3>
+        <div class="button-pair"><button class="toggle active" data-sort="name-asc">A to Z</button><button class="toggle" data-sort="name-desc">Z to A</button></div>
+      </section>
+      <section class="filter-group">
+        <h3>Paid-up Capital (INR)</h3>
+        <div class="button-pair"><button class="toggle" data-sort="capital-asc">Low to High</button><button class="toggle" data-sort="capital-desc">High to Low</button></div>
+        <h3 class="subheading">Capital Range</h3>
+        <div class="range-inputs"><input id="minCapital" type="number" min="0" placeholder="Min"/><span>–</span><input id="maxCapital" type="number" min="0" placeholder="Max"/></div>
+      </section>
+      <section class="filter-group">
+        <h3>Company Status</h3>
+        <div class="checks">
+          <label><input type="checkbox" name="status" value="Active" checked> Active</label>
+          <label><input type="checkbox" name="status" value="Strike Off" checked> Strike Off</label>
+          <label><input type="checkbox" name="status" value="Under Liquidation" checked> Under Liquidation</label>
+          <label><input type="checkbox" name="status" value="Amalgamated" checked> Amalgamated</label>
+        </div>
+      </section>
+      <section class="filter-group">
+        <h3>State / Union Territory</h3>
+        <select id="stateFilter"><option value="">All States &amp; UTs</option></select>
+      </section>
+      <section class="filter-group">
+        <h3>Incorporation Date</h3>
+        <div class="date-inputs"><label>From<input id="dateFrom" type="date"></label><span>–</span><label>To<input id="dateTo" type="date"></label></div>
+      </section>
+      <div class="filter-actions"><button id="applyFilters" class="primary-button">⌕ &nbsp; Apply Filters</button><button id="resetFilters" class="text-button">Reset filters</button></div>
+      <div class="csv-hint">Company records are loaded from the website data file.</div>
+    </aside>
+
+    <section class="panel results-panel">
+      <div class="results-heading"><div><span class="search-symbol">⌕</span><h2>Search Results</h2><span id="resultCount" class="count-pill">0</span></div><span id="showingText" class="showing-text">Showing all matching records</span></div>
+      <div id="resultsGrid" class="results-grid" aria-live="polite"></div>
+      <div id="emptyState" class="empty-state" hidden><div class="empty-icon">⌕</div><h3>No companies found</h3><p>Try another spelling or clear some filters. Try another spelling or clear some filters.</p><button id="emptyReset" class="primary-button">Clear filters</button></div>
+      <div class="results-footer"><span id="dataStatus">Loading company records…</span><button id="exportCsv" class="outline-button">↓ Export CSV</button></div>
+    </section>
+
+    <aside class="panel assistant-panel">
+      <div class="right-tabs" role="tablist" aria-label="Tools">
+        <button class="right-tab active" type="button" role="tab" aria-selected="true" aria-controls="assistantView" data-right-tab="assistant">✦ <span>AI Assist</span></button>
+        <button class="right-tab" type="button" role="tab" aria-selected="false" aria-controls="notesView" data-right-tab="notes">▤ <span>Notes</span></button>
+        <button class="right-tab" type="button" role="tab" aria-selected="false" aria-controls="newView" data-right-tab="new">＋ <span>New Record</span></button>
+      </div>
+      <section id="assistantView" class="right-view assistant-view" role="tabpanel" aria-label="AI Assistant">
+        <div class="bot-welcome"><div class="bot-avatar">✦</div><div class="speech"><strong>Ask the Company AI</strong><br>Enter your own question below. The assistant will analyse the loaded company records and give you a clear answer.</div></div>
+        <div class="suggestions"><button data-prompt="Show active companies">Show active companies <span>›</span></button><button data-prompt="Which companies have the highest paid-up capital?">Find companies with high capital <span>›</span></button><button data-prompt="Show the latest incorporated companies">List latest incorporated companies <span>›</span></button></div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatForm" class="chat-form" autocomplete="off"><label for="chatInput">Your question or query</label><textarea id="chatInput" rows="4" placeholder="Example: List the 10 companies with the highest paid-up capital in Tamil Nadu…" aria-label="Enter your question for the AI assistant" required></textarea><button id="askAiButton" type="submit">✦ Ask AI and get answer</button></form>
+        <p class="disclaimer" id="aiStatus" role="status">Type a question and press “Ask AI and get answer”. Gemini uses the company records loaded on this website when the Netlify API key is configured.</p>
+      </section>
+      <section id="notesView" class="right-view notes-view" role="tabpanel" aria-label="General Notes" hidden>
+        <h3>General Notes</h3><p class="muted">Keep reminders and information for your work.</p>
+        <textarea id="generalNotes" placeholder="Write your general notes here…"></textarea>
+        <button id="saveGeneralNotes" class="primary-button">Save Notes</button><span id="generalSaved" class="save-message"></span>
+      </section>
+      <section id="newView" class="right-view new-view" role="tabpanel" aria-label="New Company Record" hidden>
+        <h3>Add New Company</h3><p class="muted">Add a record to your current company list.</p>
+        <form id="newRecordForm" class="stack-form">
+          <label>Company Number<input name="company_number" required placeholder="e.g. U12345TN2020PTC123456"></label>
+          <label>Company Name<input name="name" required placeholder="Company name"></label>
+          <label>Old Name <small>(optional)</small><input name="old_name" placeholder="Previous name"></label>
+          <label>State / UT<select name="state" id="newState" required></select></label>
+          <label>Incorporation Date<input name="incorporated_date" type="date" required></label>
+          <label>Company Status<select name="status"><option>Active</option><option>Strike Off</option><option>Under Liquidation</option><option>Amalgamated</option></select></label>
+          <label>Paid-up Capital (INR)<input name="paid_up_capital_inr" type="number" min="0" value="0"></label>
+          <button class="primary-button" type="submit">＋ Add Company</button>
+        </form>
+      </section>
+    </aside>
+  </main>
+
+  <div id="companyModal" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalCompanyName">
+      <button id="closeModal" class="close-button" aria-label="Close">×</button>
+      <div class="modal-title"><div class="modal-building">▥</div><div><h2 id="modalCompanyName">Company name</h2><p id="modalCompanyNumber">Company number</p></div></div>
+      <div class="modal-tabs"><button class="modal-tab active" data-modal-tab="edit">✎ &nbsp; Edit Details</button><button class="modal-tab" data-modal-tab="note">▤ &nbsp; Add Note</button></div>
+      <section id="editTab" class="modal-content">
+        <form id="editCompanyForm" class="edit-grid">
+          <label>Company Name <b>*</b><input name="name" required></label>
+          <label>Company Status<select name="status"><option>Active</option><option>Strike Off</option><option>Under Liquidation</option><option>Amalgamated</option></select></label>
+          <label>Old Name <small>(optional)</small><input name="old_name"></label>
+          <label>Paid-up Capital (INR)<input name="paid_up_capital_inr" type="number" min="0"></label>
+          <label>State / UT<select name="state" id="editState"></select></label>
+          <label>Incorporation Date<input name="incorporated_date" type="date"></label>
+          <div class="modal-actions"><button type="button" id="cancelEdit" class="outline-button">Cancel</button><button class="primary-button" type="submit">Save Changes</button></div>
+        </form>
+      </section>
+      <section id="noteTab" class="modal-content" hidden>
+        <form id="companyNoteForm"><label class="note-label">Company Note<textarea id="companyNoteText" placeholder="Write a note about this company…" required></textarea></label><div class="modal-actions"><span id="noteSaved" class="save-message"></span><button class="primary-button">Save Note</button></div></form>
+        <div class="previous-notes"><h3>Previous Notes</h3><div id="previousNotesList" class="previous-notes-list"></div></div>
+      </section>
+    </section>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
